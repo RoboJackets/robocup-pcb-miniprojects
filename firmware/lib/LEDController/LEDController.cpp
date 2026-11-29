@@ -115,23 +115,23 @@ uint8_t SpreadSpectrum::toByte() {
 LEDController::LEDController(i2c_inst_t* i2c, LEDControllerAddress address): 
     address_(address), i2c_(i2c) {}
 
-bool LEDController::setConfigs(PowerControl power_control, PhaseDelay phase_delay, SpreadSpectrum spread_spectrum) {
+int8_t LEDController::setConfigs(PowerControl power_control, PhaseDelay phase_delay, SpreadSpectrum spread_spectrum) {
     
     //Write the Power Control, Phase Delay, and Spread Spectrum configurations to their respective registers
     //Set value after each so that if one fails, the others are not set and the internal state is not updated
-    if (!write_byte(CONTROL_REG, power_control.toByte())) return false;
+    if (!write_byte(CONTROL_REG, power_control.toByte())) return -1;
     pcontrol_ = power_control;
 
-    if (!write_byte(PHASE_REG, phase_delay.toByte())) return false;
+    if (!write_byte(PHASE_REG, phase_delay.toByte())) return -1;
     pdelay_ = phase_delay;
 
-    if (!write_byte(SPREAD_SPECTRUM_REG, spread_spectrum.toByte())) return false;
+    if (!write_byte(SPREAD_SPECTRUM_REG, spread_spectrum.toByte())) return -1;
     ss_ = spread_spectrum;
 
-    return true;
+    return 0;
 }
 
-bool LEDController::setLFP(uint8_t channel, uint8_t value)
+int8_t LEDController::setLFP(uint8_t channel, uint8_t value)
 {
     //Write value to respective channel register
     switch (channel) {
@@ -184,10 +184,10 @@ bool LEDController::setLFP(uint8_t channel, uint8_t value)
         case 24:
             return write_byte(LFP24, value);
     }
-    return false;
+    return -1;
 }
 
-bool LEDController::setHFP(uint8_t channel, uint16_t value)
+int8_t LEDController::setHFP(uint8_t channel, uint16_t value)
 {
     //Get the address of the channel register
     uint8_t address = 0;
@@ -299,7 +299,7 @@ bool LEDController::setHFP(uint8_t channel, uint16_t value)
 
     //Retrieve the current byte to retain FMS mode and write value around it
     uint8_t data[2];
-    if (!read_bytes(address, 2, data)) return false;
+    if (!read_bytes(address, 2, data)) return -1;
 
     //Cut off value to the maximum possible value based on the resolution and B14 mode
     data[0] = value & 0xFF;
@@ -313,7 +313,7 @@ bool LEDController::setHFP(uint8_t channel, uint16_t value)
     return write_bytes(address, 2, data);
 }
 
-bool LEDController::setFMS(uint8_t channel, FMSMode fms)
+int8_t LEDController::setFMS(uint8_t channel, FMSMode fms)
 {
     //Get the address of the channel register
     uint8_t address = 0;
@@ -425,7 +425,7 @@ bool LEDController::setFMS(uint8_t channel, FMSMode fms)
 
     //Retrieve the current byte to retain the HFP value and write the FMS mode around it
     uint8_t *data;
-    if (!read_bytes(address + 1, 1, data)) return false;
+    if (!read_bytes(address + 1, 1, data)) return -1;
 
     //FMS Mode bit placement is different based on B14 Mode
     *data = (*data & ~(3 <<
@@ -435,7 +435,7 @@ bool LEDController::setFMS(uint8_t channel, FMSMode fms)
     return write_bytes(address + 1, 1, data);
 }
 
-bool LEDController::setGCC(GCC channel, uint8_t value)
+int8_t LEDController::setGCC(GCC channel, uint8_t value)
 {
     //Write value to respective channel register
     switch (channel) {
@@ -447,51 +447,53 @@ bool LEDController::setGCC(GCC channel, uint8_t value)
             return write_byte(GCCB, value);
     }
 
-    return false;
+    return -1;
 }
 
-bool LEDController::update()
+int8_t LEDController::update()
 {
     return write_byte(UPDATE_REG, 0);
 }
 
-bool LEDController::reset() {
+int8_t LEDController::reset() {
     return write_byte(RESET_REG, 0);
 }
 
-bool LEDController::write_led(uint8_t (&buf)[24])
+int8_t LEDController::write_led(uint8_t (&buf)[24])
 {
     for (int i = 0; i < 24; i++) {
-        if (!setLFP(i, buf[i])) return false;
+        if (!setLFP(i, buf[i])) return -1;
     }
 
     return update();
 }
 
-bool LEDController::write_bytes(uint8_t reg, uint8_t length, uint8_t *data) {
+int8_t LEDController::write_bytes(uint8_t reg, uint8_t length, uint8_t *data) {
     uint8_t buf[length + 1];
     buf[0] = reg;
     
     for (uint8_t i = 1; i < length; i++) {buf[i] = data[i - 1];}
 
-    return (i2c_write_blocking(i2c_, address_, buf, length, false) != PICO_ERROR_GENERIC);
+    return (i2c_write_blocking(i2c_, address_, buf, length, false));
 }
 
-bool LEDController::write_byte(uint8_t reg, uint8_t data) {
+int8_t LEDController::write_byte(uint8_t reg, uint8_t data) {
     uint8_t buf[2];
     buf[0] = reg;
     buf[1] = data;
     
-    return (i2c_write_blocking(i2c_, address_, buf, 2, false) != PICO_ERROR_GENERIC);
+    return (i2c_write_blocking(i2c_, address_, buf, 2, false));
 }
 
-bool LEDController::read_bytes(uint8_t reg, uint8_t length, uint8_t *data) {
-    if (i2c_write_blocking(i2c_, address_, &reg, 1, true) == PICO_ERROR_GENERIC) return false;
-    return (i2c_read_blocking(i2c_, address_, data, length, false)  != PICO_ERROR_GENERIC);
+int8_t LEDController::read_bytes(uint8_t reg, uint8_t length, uint8_t *data) {
+    int8_t error = i2c_write_blocking(i2c_, address_, &reg, 1, true);
+    if (error != 0) return error;
+    return (i2c_read_blocking(i2c_, address_, data, length, false));
 }
 
-bool LEDController::read_byte(uint8_t reg, uint8_t *data) {
-    if (i2c_write_blocking(i2c_, address_, &reg, 1, true) == PICO_ERROR_GENERIC) return false;
-    return (i2c_read_blocking(i2c_, address_, data, 1, false)  != PICO_ERROR_GENERIC);
+int8_t LEDController::read_byte(uint8_t reg, uint8_t *data) {
+    int8_t error = i2c_write_blocking(i2c_, address_, &reg, 1, true);
+    if (error != 0) return error;
+    return (i2c_read_blocking(i2c_, address_, data, 1, false));
 }
 

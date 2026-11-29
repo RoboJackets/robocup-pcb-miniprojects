@@ -574,9 +574,9 @@ public:
      * @param phase_delay Phase Delay struct
      * @param spread_spectrum Spread Spectrum struct
      * 
-     * @returns true if operation is successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool setConfigs(PowerControl power_control, PhaseDelay phase_delay, SpreadSpectrum spread_spectrum);
+    int8_t setConfigs(PowerControl power_control, PhaseDelay phase_delay, SpreadSpectrum spread_spectrum);
 
     /**
      * @brief Sets the Low Frequency PWM value of the desired LED channel
@@ -586,9 +586,9 @@ public:
      * @param channel Desired LED channel, 1-24
      * @param value 0 to 255
      * 
-     * @return true if operation is successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool setLFP(uint8_t channel, uint8_t value);
+    int8_t setLFP(uint8_t channel, uint8_t value);
 
     /**
      * @brief Sets the High Frequency PWM value of the desired LED channel
@@ -598,9 +598,9 @@ public:
      * @param channel Desired LED channel, 1-24 for 24CH mode, 1-8 for 8RGB mode
      * @param value 0 to 255 (8-bit), 1024 (10-bit), or 16384 (10+4-bit)
      * 
-     * @return true if operation is successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool setHFP(uint8_t channel, uint16_t value);
+    int8_t setHFP(uint8_t channel, uint16_t value);
 
     /**
      * @brief Sets the Frequency Mode of the desired LED channel
@@ -608,9 +608,9 @@ public:
      * @param channel Desired LED channel, 1-24 for 24CH mode, 1-8 for 8RGB mode
      * @param fms The FMS mode 
      * 
-     * @return true if operation is successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool setFMS(uint8_t channel, FMSMode fms);
+    int8_t setFMS(uint8_t channel, FMSMode fms);
 
     /**
      * @brief Sets the global current of the red, green, or blue channels
@@ -619,23 +619,23 @@ public:
      * 
      * @param channel Desired LED channel -> RED, GREEN, or BLUE
      * @param value current stepping 0-255
-     * @return true if operation is successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool setGCC(GCC channel, uint8_t value);
+    int8_t setGCC(GCC channel, uint8_t value);
 
     /**
      * @brief updates the Low and High Frequency PWM channels
      * 
-     * @return true if operation is successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool update();
+    int8_t update();
 
     /**
      * @brief resets all registers to their default value
      * 
-     * @return true if operation is successful
+     * @return Returns -1 on error, 0 on success 
      */
-    bool reset();
+    int8_t reset();
 
     /**
      * @brief Write to the 24 LEDs with a buffer
@@ -644,9 +644,9 @@ public:
      * 
      * @param buf 24 Byte buffer to be written to the LEDs
      * 
-     * @return true if operation is successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool write_led(uint8_t (&buf)[24]);
+    int8_t write_led(uint8_t (&buf)[24]);
 
 private:
     /**
@@ -655,18 +655,18 @@ private:
      * @param reg The register address on the LED Controller to start writing to
      * @param length The number of bytes to write
      * @param data The data to write to the LED Controller
-     * @return True if the operation was successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool write_bytes(uint8_t reg, uint8_t length, uint8_t *data);
+    int8_t write_bytes(uint8_t reg, uint8_t length, uint8_t *data);
 
      /**
      * @brief write a byte to a given register address 
      * 
      * @param reg The register address on the LED Controller to write to
      * @param data The byte data to write to the address
-     * @return True if the operation was successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool write_byte(uint8_t reg, uint8_t data);
+    int8_t write_byte(uint8_t reg, uint8_t data);
 
     /**
      * @brief Read a number of bytes starting from a register address
@@ -674,18 +674,18 @@ private:
      * @param reg The start address
      * @param length The number of bytes to read
      * @param data The buffer to store the output into
-     * @return True if the operation was successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool read_bytes(uint8_t reg, uint8_t length, uint8_t *data);
+    int8_t read_bytes(uint8_t reg, uint8_t length, uint8_t *data);
 
     /**
      * @brief Read from a given register
      * 
      * @param reg The address to read from
      * @param data The output data 
-     * @return True if the operation was successful
+     * @return Returns -1 on error, 0 on success
      */
-    bool read_byte(uint8_t reg, uint8_t *data);
+    int8_t read_byte(uint8_t reg, uint8_t *data);
 
     uint8_t address_;
     PowerControl pcontrol_;

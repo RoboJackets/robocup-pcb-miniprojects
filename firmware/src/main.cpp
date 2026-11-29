@@ -7,13 +7,27 @@
 
 // SPI Defines
 //TODO: need to check ports on RP2040
-#define SPI_PORT spi0
-#define PIN_MISO 16
-#define PIN_CS   17
-#define PIN_SCK  18
-#define PIN_MOSI 19
+#define SPI_MASTER spi0
+#define M_PIN_MISO 16
+#define M_PIN_CS   17
+#define M_PIN_SCK  18
+#define M_PIN_MOSI 19
 
-// I2C defines
+#define M_CPOL SPI_CPOL_0
+#define M_CPHA SPI_CPHA_0
+#define M_BIT 8
+
+#define SPI_SLAVE spi1
+#define S_PIN_MISO 16
+#define S_PIN_CS   17
+#define S_PIN_SCK  18
+#define S_PIN_MOSI 19
+
+#define S_CPOL SPI_CPOL_0
+#define S_CPHA SPI_CPHA_0
+#define S_BIT 8
+
+// I2C defines, needs to be in main for all i2c devices to be supported on
 //TODO: need to check ports on RP2040
 #define I2C_PORT i2c0
 #define I2C_SDA 8
@@ -42,11 +56,11 @@ static Devices curDevice = Devices::NONE;
 //device scroll function for interface
 //TODO: check if device scroll interrupt conflicts with central callback function
 void device_scroll(uint gpio, uint32_t events) {
-    if (gpio == BUTTON_1) {
+    if (gpio == BUTTON_1 && events & GPIO_IRQ_EDGE_RISE) {
         curDevice = static_cast<Devices>((((uint8_t) curDevice) + 1) % 7);
     }
 
-    if (gpio == BUTTON_2) {
+    if (gpio == BUTTON_2 && events & GPIO_IRQ_EDGE_RISE) {
         curDevice = static_cast<Devices>((((uint8_t) curDevice) - 1) % 7);
     }
 }
@@ -66,15 +80,22 @@ int main()
     stdio_init_all();
 
     // SPI initialisation at 1 MHz
-    spi_init(SPI_PORT, 1000*1000);
-    gpio_set_function(PIN_MISO, GPIO_FUNC_SPI);
-    gpio_set_function(PIN_CS,   GPIO_FUNC_SIO);
-    gpio_set_function(PIN_SCK,  GPIO_FUNC_SPI);
-    gpio_set_function(PIN_MOSI, GPIO_FUNC_SPI);
-    
-    // Chip select is active-low
-    gpio_set_dir(PIN_CS, GPIO_OUT);
-    gpio_put(PIN_CS, 1);
+    spi_init(SPI_MASTER, 1000*1000);
+    gpio_set_function(M_PIN_MISO, GPIO_FUNC_SPI);
+    gpio_set_function(M_PIN_CS,   GPIO_FUNC_SPI);
+    gpio_set_function(M_PIN_SCK,  GPIO_FUNC_SPI);
+    gpio_set_function(M_PIN_MOSI, GPIO_FUNC_SPI);
+
+    spi_set_format(SPI_MASTER, M_BIT, M_CPOL, M_CPHA, SPI_MSB_FIRST);
+
+    spi_set_slave(SPI_SLAVE, true);
+    spi_init(SPI_SLAVE, 1000*1000);
+    gpio_set_function(S_PIN_MISO, GPIO_FUNC_SPI);
+    gpio_set_function(S_PIN_CS,   GPIO_FUNC_SPI);
+    gpio_set_function(S_PIN_SCK,  GPIO_FUNC_SPI);
+    gpio_set_function(S_PIN_MOSI, GPIO_FUNC_SPI);
+
+    spi_set_format(SPI_SLAVE, S_BIT, S_CPOL, S_CPHA, SPI_MSB_FIRST);
 
     // I2C Initialisation. Using it at 1MHz
     i2c_init(I2C_PORT, 1000*1000);

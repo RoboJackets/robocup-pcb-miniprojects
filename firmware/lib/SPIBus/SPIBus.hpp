@@ -7,7 +7,6 @@
 #include "hardware/irq.h"
 #include "hardware/dma.h"
 
-
 /** RP2040 GPIO Pins
  * | GPIO   | F1       | F2        | F3       | F4     | F5  | F6   | F7   | F8            | F9            |
  * |--------|----------|-----------|----------|--------|-----|------|------|---------------|---------------|
@@ -43,20 +42,30 @@
  * | 29     | SPI1 CSn | UART0 RX  | I2C0 SCL | PWM6 B | SIO | PIO0 | PIO1 |               | USB VBUS EN   | 
  */
 
-
 // pins for slave, receives packet from previous device
 #define SPI_SLAVE spi0
-constexpr uint8_t PIN_SCK_SLAVE  = 18;
-constexpr uint8_t PIN_MISO_SLAVE = 19;
-constexpr uint8_t PIN_MOSI_SLAVE = 20;
-constexpr uint8_t PIN_CS_SLAVE   = 21;
+#define S_PIN_MISO 16
+#define S_PIN_CS   17
+#define S_PIN_SCK  18
+#define S_PIN_MOSI 19
 
 // pins for master, transmits packet to next device
 #define SPI_MASTER spi1
-constexpr uint8_t PIN_MISO_MASTER = 12;
-constexpr uint8_t PIN_CS_MASTER   = 13;
-constexpr uint8_t PIN_SCK_MASTER  = 14;
-constexpr uint8_t PIN_MOSI_MASTER = 15;
+#define M_PIN_MISO 16
+#define M_PIN_CS   17
+#define M_PIN_SCK  18
+#define M_PIN_MOSI 19
+
+// sets SPI mode 3: clock idle is high, data is shifted on falling/leading edge, and data is sampled on rising/trailing edge
+
+//format settings for slave
+#define S_CPOL SPI_CPOL_1
+#define S_CPHA SPI_CPHA_1
+#define S_BIT 8
+//format settings for master
+#define M_CPOL SPI_CPOL_1
+#define M_CPHA SPI_CPHA_1
+#define M_BIT 8
 
 enum class SPIError {
     NO_ERROR,
@@ -66,9 +75,7 @@ enum class SPIError {
     NO_DMA_CHANNEL,
 };
 
-
 class SPIBus {
-
     /* Overall notes:
     Only the blocking or only the nonblocking functions should be used.
     Nonblocking uses direct memory access and is better in theory but is more error-prone and is probably harder to debug.

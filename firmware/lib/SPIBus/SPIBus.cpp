@@ -18,7 +18,7 @@ SPIError SPIBus::init() {
     gpio_set_function(M_PIN_SCK,  GPIO_FUNC_SPI);
     gpio_set_function(M_PIN_MOSI, GPIO_FUNC_SPI);
 
-    gpio_put(M_PIN_CS, 1); // Chip select is active low, TODO: change this to config settings
+    gpio_put(M_PIN_CS, M_CPOL); 
     gpio_set_dir(M_PIN_CS, GPIO_OUT);
 
     gpio_set_function(S_PIN_MISO, GPIO_FUNC_SPI);
@@ -133,11 +133,11 @@ SPIError SPIBus::update_packet() {
 
 SPIError SPIBus::write_blocking() {
     mutex_enter_blocking(&p_mutex_);
-    gpio_put(M_PIN_CS, 0);
+    gpio_put(M_PIN_CS, 1-M_CPOL);
 
     spi_write_blocking(SPI_MASTER, packet_, transfer_length_);
 
-    gpio_put(M_PIN_CS, 1);
+    gpio_put(M_PIN_CS, M_CPOL);
     mutex_exit(&p_mutex_);
 
     return SPIError::NO_ERROR;
@@ -154,7 +154,7 @@ SPIError SPIBus::write_nonblocking() {
     // chip select is put high in handle_alarm() when the SPI transfer completes
     mutex_enter_blocking(&p_mutex_); 
 
-    gpio_put(M_PIN_CS, 0);
+    gpio_put(M_PIN_CS, 1-M_CPOL);
     dma_channel_start(dma_tx_);
     
     return SPIError::NO_ERROR;
@@ -188,7 +188,7 @@ void SPIBus::handle_dma() {
 int64_t SPIBus::handle_alarm(alarm_id_t id, void *user_data) {
     if (spi_is_busy(SPI_MASTER)) return 5;
 
-    gpio_put(M_PIN_CS, 1);
+    gpio_put(M_PIN_CS, M_CPOL);
     
     return 0;
 }

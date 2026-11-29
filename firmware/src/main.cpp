@@ -5,13 +5,14 @@
 #include "pico/multicore.h"
 #include "LEDController.hpp"
 #include "dummy.hpp"
+#include <inttypes.h>
 
-//#define DEBUG
+#define DEBUG
 //#define DEBUG_SPI
 //#define DEBUG_I2C
 //#define DEBUG_LED
 //#define DEBUG_RW
-//#define DEBUG_CORE1
+#define DEBUG_CORE1
 
 // I2C defines, needs to be in main for all i2c devices to be supported on
 //TODO: need to check ports on RP2040
@@ -139,7 +140,7 @@ void core1_entry() {
     printf("core1 is active \n");
 
     //poll interval for debugging
-    const uint64_t POLL_INTERVAL_US = 250000; // 250 ms (in microseconds)
+    const uint64_t POLL_INTERVAL_US = 1000000; // 1000 ms (in microseconds)
     uint64_t last_poll_time = time_us_64();
 
     //initial code
@@ -151,7 +152,8 @@ void core1_entry() {
             last_poll_time = now;
 
             //interval code
-            printf(now + " us: core1 is still active\n");
+            printf("%llu ms: core1 is still active\n", now / 1000);
+
         }
 
         //non interval code
@@ -179,19 +181,18 @@ int main()
     printf("core0 is active \n");
 
     //poll interval for debugging
-    const uint64_t POLL_INTERVAL_US = 250000; // 250 ms (in microseconds)
+    const uint64_t POLL_INTERVAL_US = 1000000; // 1000 ms (in microseconds)
     uint64_t last_poll_time = time_us_64();
 
     //initial code
 
     while (true) {
         uint64_t now = time_us_64();
-
         if (now - last_poll_time >= POLL_INTERVAL_US) {
             last_poll_time = now;
 
             //interval code
-            printf(now + " us: core0 is still active\n");
+            printf("%llu ms: core0 is still active\n", now / 1000);
         }
 
         //non interval code

@@ -28,8 +28,8 @@
 /**
  * @brief Output buffer directly modified in main by calling the sensor using the mutex
  */
-uint8_t out_buf[CLUB_BUF_LEN];
-uint8_t in_buf[CLUB_BUF_LEN]; 
+uint8_t out_buf[56];
+uint8_t in_buf[56]; 
 /**
  * @brief Data buffer for Hall Effect data
  */

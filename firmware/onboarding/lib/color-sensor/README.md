@@ -3,10 +3,10 @@
 ## Initialization
 ```c++
 Color_Sensor sensor = Color_Sensor(uint8_t address, uint8_t i2c_number); 
-sensor.init_hall_effect(); 
+sensor.init_color_sensor(); 
 ```
 
-This creates a `Hall_Effect` sensor object with the input parameters:
+This creates a `Color_Sensor` sensor object with the input parameters:
 - Address: The I2C address you think it's on (VEML3328 uses 0x10 as the slave addres)
 - i2c_number: The I2C bus (0 or 1) you want to use
 

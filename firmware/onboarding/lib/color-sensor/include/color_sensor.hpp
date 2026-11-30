@@ -119,8 +119,26 @@ public:
      */
     bool read_sensor_stream(); 
 
+    /**
+     * @brief Initialize the color sensor (turn on all channels, set gain to 1x, set digital gain to 1x, set integration time to 100ms)
+     * 
+     * @return true 
+     * @return false 
+     */
     bool init_color_sensor();
+    /**
+     * @brief Shutdown the color sensor (turn off all channels)
+     * 
+     * @return true 
+     * @return false 
+     */
     bool shutdown_color_sensor();
+    /**
+     * @brief Enable the color sensor (turn on all channels)
+     * 
+     * @return true 
+     * @return false 
+     */
     bool enable_color_sensor();
 
     /**

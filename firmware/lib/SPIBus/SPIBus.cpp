@@ -18,13 +18,17 @@ SPIError SPIBus::init() {
     gpio_set_function(M_PIN_SCK,  GPIO_FUNC_SPI);
     gpio_set_function(M_PIN_MOSI, GPIO_FUNC_SPI);
 
-    gpio_put(M_PIN_CS, M_CPOL); 
+    gpio_init(M_PIN_CS);
     gpio_set_dir(M_PIN_CS, GPIO_OUT);
-
+    gpio_put(M_PIN_CS, M_CPOL); 
+    
     gpio_set_function(S_PIN_MISO, GPIO_FUNC_SPI);
     gpio_set_function(S_PIN_CS,   GPIO_FUNC_SPI);
     gpio_set_function(S_PIN_SCK,  GPIO_FUNC_SPI);
     gpio_set_function(S_PIN_MOSI, GPIO_FUNC_SPI);
+
+    //mutex initialize
+    mutex_init(&p_mutex_);
 
     // intializes the interrupt for when the previous device sends data
     bus_ = this;
@@ -104,7 +108,9 @@ SPIError SPIBus::reset_dma_tx(bool init) {
 }
 
 SPIError SPIBus::read_blocking() {
+    printf("ok now lets read\n");
     spi_read_blocking(SPI_SLAVE, 0, buffer_, transfer_length_);
+    printf("and finish reading\n");
     new_data_ = true;
     return SPIError::NO_ERROR;
 }
@@ -132,13 +138,18 @@ SPIError SPIBus::update_packet() {
 }
 
 SPIError SPIBus::write_blocking() {
+    printf("getting ready to write\n");
     mutex_enter_blocking(&p_mutex_);
-    gpio_put(M_PIN_CS, 1-M_CPOL);
-
+    printf("does the mutex part\n");
+    printf("cs pin is currently: %d", gpio_get(M_PIN_CS));
+    gpio_put(M_PIN_CS, false);
+    printf("chip shelect\n");
     spi_write_blocking(SPI_MASTER, packet_, transfer_length_);
-
-    gpio_put(M_PIN_CS, M_CPOL);
+    printf("spi shit\n");
+    gpio_put(M_PIN_CS, 1);
+    printf("chip deshelect\n");
     mutex_exit(&p_mutex_);
+    printf("does the mutex part again\n");
 
     return SPIError::NO_ERROR;
 }

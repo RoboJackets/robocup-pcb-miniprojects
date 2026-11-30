@@ -5,6 +5,7 @@
 #include "pico/mutex.h"
 #include "hardware/spi.h"
 #include "hardware/irq.h"
+#include <cstdio>
 #include "hardware/dma.h"
 
 /** RP2040 GPIO Pins
@@ -42,30 +43,32 @@
  * | 29     | SPI1 CSn | UART0 RX  | I2C0 SCL | PWM6 B | SIO | PIO0 | PIO1 |               | USB VBUS EN   | 
  */
 
-// pins for slave, receives packet from previous device
-#define SPI_SLAVE spi0
-#define S_PIN_MISO 16
-#define S_PIN_CS   17
-#define S_PIN_SCK  18
-#define S_PIN_MOSI 19
-
 // pins for master, transmits packet to next device
-#define SPI_MASTER spi1
-#define M_PIN_MISO 16
-#define M_PIN_CS   17
-#define M_PIN_SCK  18
-#define M_PIN_MOSI 19
+#define SPI_MASTER spi0
+#define M_PIN_SCK  2
+#define M_PIN_MOSI 3
+#define M_PIN_MISO 4
+#define M_PIN_CS   5
+
+// pins for slave, receives packet from previous device
+#define SPI_SLAVE spi1
+#define S_PIN_SCK  10
+#define S_PIN_MISO 11
+#define S_PIN_MOSI 12
+#define S_PIN_CS   13
 
 // sets SPI mode 3: clock idle is high, data is shifted on falling/leading edge, and data is sampled on rising/trailing edge
+
+//format settings for master
+#define M_CPOL SPI_CPOL_1
+#define M_CPHA SPI_CPHA_1
+#define M_BIT 8
 
 //format settings for slave
 #define S_CPOL SPI_CPOL_1
 #define S_CPHA SPI_CPHA_1
 #define S_BIT 8
-//format settings for master
-#define M_CPOL SPI_CPOL_1
-#define M_CPHA SPI_CPHA_1
-#define M_BIT 8
+
 
 enum class SPIError {
     NO_ERROR,

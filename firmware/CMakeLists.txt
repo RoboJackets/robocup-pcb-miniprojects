@@ -35,8 +35,11 @@ pico_sdk_init()
 
 add_subdirectory(lib/LEDController)
 add_subdirectory(lib/SPIBus)
-add_subdirectory(lib/dummy)
-
+add_subdirectory(lib/imu)
+add_subdirectory(lib/tca9534)
+add_subdirectory(lib/TempSensor)
+add_subdirectory(lib/hall-effect-sensor)
+add_subdirectory(lib/color-sensor)
 
 # Add executable. Default name is the project name, version 0.1
 
@@ -65,7 +68,11 @@ target_link_libraries(firmware
         pico_multicore
         LEDController
         SPIBus
-        dummy
+        color_sensor_driver
+        hall_effect_driver
+        imu
+        tca9534
+        TempSensor
         )
 
 pico_add_extra_outputs(firmware)

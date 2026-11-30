@@ -4,15 +4,14 @@
 #include "hardware/i2c.h"
 #include "pico/multicore.h"
 #include "LEDController.hpp"
-#include "dummy.hpp"
-#include <inttypes.h>
+#include "SPIBus.hpp"
 
 #define DEBUG
-//#define DEBUG_SPI
+#define DEBUG_SPI
 //#define DEBUG_I2C
 //#define DEBUG_LED
 //#define DEBUG_RW
-#define DEBUG_CORE1
+//#define DEBUG_CORE1
 
 // I2C defines, needs to be in main for all i2c devices to be supported on
 //TODO: need to check ports on RP2040
@@ -63,6 +62,14 @@ void device_scroll(uint gpio, uint32_t events) {
 //TODO: packet and buffer and mutex stuff
 //placeholder buffer for devices
 uint8_t buffer[56] = {};
+
+#if defined(DEBUG_SPI) 
+uint8_t testbuf[4] = {5, 8, 10, 4};
+uint8_t testpack[4] = {1, 3, 2, 4};
+mutex_t testmux;
+SPIBus spibus(testpack, testbuf, 4, testmux);
+bool sent = false;
+#endif
 
 //core 1 stuff, contains i2c and interface functions
 void core1_entry() {
@@ -136,6 +143,9 @@ void core1_entry() {
     }
     #endif
 
+
+
+    //debug starts here
     #ifdef DEBUG
     printf("core1 is active \n");
 
@@ -143,8 +153,23 @@ void core1_entry() {
     const uint64_t POLL_INTERVAL_US = 1000000; // 1000 ms (in microseconds)
     uint64_t last_poll_time = time_us_64();
 
-    //initial code
+    #ifdef DEBUG_SPI    
+    spibus.read_blocking();
 
+    printf("buffer: ");
+    for (uint8_t i : testbuf) {
+        printf(" %d", i);
+    }
+    printf("\n");
+
+    printf("packet: ");
+    for (uint8_t i : testpack) {
+        printf(" %d", i);
+    }
+    printf("\n");
+    #endif
+
+    //initial code
     while (true) {
         uint64_t now = time_us_64();
 
@@ -166,6 +191,10 @@ int main()
 {
     stdio_init_all();
 
+    #ifdef DEBUG_SPI
+    spibus.init();
+    #endif
+
     #if defined(DEBUG_CORE1) | !defined(DEBUG)
     // Launch Core 1
     multicore_launch_core1(core1_entry);
@@ -177,7 +206,9 @@ int main()
     //Based on I2C device selected, needs to do operations to or from the packet
     //SPI needs to send packet to next board
 
+    //debug starts here
     #ifdef DEBUG
+
     printf("core0 is active \n");
 
     //poll interval for debugging
@@ -186,8 +217,29 @@ int main()
 
     //initial code
 
-    while (true) {
+    while (true) {        
         uint64_t now = time_us_64();
+
+        #ifdef DEBUG_SPI
+        if (now >= 20000000 && !sent) {
+            printf("buffer: ");
+            for (uint8_t i : testbuf) {
+                printf(" %d", i);
+            }
+            printf("\n");
+
+            printf("packet: ");
+            for (uint8_t i : testpack) {
+                printf(" %d", i);
+            }
+            printf("\n");
+
+            spibus.write_blocking();
+            sent = true;
+
+        }
+        #endif
+
         if (now - last_poll_time >= POLL_INTERVAL_US) {
             last_poll_time = now;
 

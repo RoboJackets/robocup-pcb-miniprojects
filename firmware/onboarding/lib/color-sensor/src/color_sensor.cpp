@@ -1,5 +1,6 @@
 #include "color_sensor.hpp"
 
+
 bool Color_Sensor::read_all_values(uint16_t* colors) {
     if (colors == nullptr) {
         return false; 
@@ -46,12 +47,15 @@ bool Color_Sensor::read_ir(uint16_t* ir) {
     *ir = this->current_results.ir;
     return true;
 }
-Color_Sensor::Color_Sensor() : Color_Sensor(COLOR_SENSOR_ADDRESS) {}
+Color_Sensor::Color_Sensor() : Color_Sensor(SLAVE_ADDR) {}
 Color_Sensor::Color_Sensor(uint8_t addr, uint8_t i2c_instance) : _address(addr) {
     this->current_results = Color_Sensor_Result();
     this->i2c = (i2c_instance == 0) ? i2c0 : i2c1;
 }
 bool Color_Sensor::init_color_sensor() {
+    if (_address != SLAVE_ADDR) {
+        return false; 
+    }
     return this->write_field(DEVICE_CONFIG_CMD_CODE, 0xFFFF, 0x0000);
 }
 bool Color_Sensor::shutdown_color_sensor() {

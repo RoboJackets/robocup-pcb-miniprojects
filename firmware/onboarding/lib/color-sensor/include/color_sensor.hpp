@@ -5,8 +5,6 @@
 
 // Send R,G,B,C, IR (2 bytes each) = 10 bytes (21...30)
 
-#define COLOR_SENSOR_ADDRESS 0x28
-
 #define SLAVE_ADDR 0x10
 
 /**
@@ -55,7 +53,7 @@ public:
 };
 
 /**
- * @brief Driver for VEML3328
+ * @brief Driver for VEML3328 Color Sensor
  * @author Topher Fontana
  * @date Fall 2026 
  */

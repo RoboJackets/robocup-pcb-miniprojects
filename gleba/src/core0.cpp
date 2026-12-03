@@ -27,14 +27,11 @@ static bool spi_in_receive(uint8_t packet[PACKET_LEN]) {
     return true;
 }
 
-// Copy the latest IMU sample into bytes 0-11 and set our bit in byte 55.
-static void packet_fill(uint8_t packet[PACKET_LEN]) {
-    // TODO: shared_get_imu(...) -> copy to packet + PACKET_IMU_OFFSET
-    //       packet[PACKET_ID_BYTE] |= BOARD_ID_BIT;
-    uint8_t imu[IMU_DATA_LEN]; // imu reading space
-    shared_get_imu(imu); // most recent reading
-    memcpy(packet + PACKET_IMU_OFFSET, imu, IMU_DATA_LEN); // reading into bytes 0-11
-    packet[PACKET_ID_BYTE] |= BOARD_ID_BIT; // IMU board added
+static void packet_fill(uint8_t packet[PACKET_LEN], Device dev) {
+    uint8_t data[MAX_SECTION_LEN];
+    shared_get_sample(dev, data); // most recent reading
+    memcpy(packet + device_info(dev)->pkt_offset, data, device_info(dev)->pkt_len);
+    packet[PACKET_ID_BYTE] |= device_info(dev)->id_bit;
 }
 
 // Send the packet to the next board.
@@ -45,7 +42,6 @@ static void spi_out_send(const uint8_t packet[PACKET_LEN]) {
 }
 
 // ---- public ----
-
 void core0_init(void) {
     // TODO: spi_init / spi_set_format / spi_set_slave / gpio_set_function for both ports
 
@@ -79,7 +75,7 @@ void core0_main(void) {
         if (!spi_in_receive(packet)) {
             continue;
         }
-        packet_fill(packet);
+        packet_fill(packet, shared_get_selected());
         spi_out_send(packet);
     }
 }

@@ -1,23 +1,61 @@
 #include "spi.hpp"
-#include "hardware/spi.h"
-#include "pico/stdlib.h"
 
 void receive() {
     spi_read_blocking(spi0, 0, in_buf, CLUB_BUF_LEN); 
 }
 
 void copy_over() {
+    switch (getSensor(current_sensor)) {
+        case SENSORS::HALL:
+            // Handle magnetic sensor data
+            start = 14;
+            end = 19; 
+            length = HALL_LEN;
+            break;
+        case SENSORS::COLOR:
+            // Handle accelerometer data
+            start = 21;
+            end = 30;
+            length = COLOR_LEN;
+            break;
+        case SENSORS::TEMP:
+            start = 12;
+            end = 13;
+            length = TEMP_LEN;
+            // Handle temperature sensor data
+            break;
+        case SENSORS::IMU:
+            // Handle IMU data
+            start = 0;
+            end = 11;
+            length = IMU_LEN;
+            break;
+        case SENSORS::GPIO:
+            start = 20;
+            end = 20;
+            length = GPIO_LEN;
+            // Handle GPIO data 
+            break;
+        case SENSORS::LED:
+            start = 31;
+            end = 54; 
+            length = LED_LEN;
+            // Handle LED data
+            break;
+    }
+
     for (int i = 0; i < CLUB_BUF_LEN; i++) {
-        if (i < 14 || i > 19) {
+        if (i < start || i > end) {
             out_buf[i] = in_buf[i]; 
         }
     } 
     // Let's lock down output buffer and read from the data
-    mutex_enter_blocking(&output_mutex);
-    for (int i = 0; i < 6; i++) {
-        out_buf[i] = data_buf[i];
+    if (mutex_try_enter(&output_mutex, NULL)) {
+        for (int i = 0; i < length; i++) {
+            out_buf[start + i] = data_buf[i];
+        }
+        mutex_exit(&output_mutex);
     }
-    mutex_exit(&output_mutex);
 }
 
 void transmit() {

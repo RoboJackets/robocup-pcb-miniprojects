@@ -2,6 +2,10 @@
 
 #include "pico/types.h"
 #include "pico/mutex.h" 
+#include "spi.hpp"
+#include "hardware/spi.h"
+#include "pico/stdlib.h"
+#include "../std/board.hpp"
 
 #define R_RX 16
 #define R_TX 15
@@ -13,7 +17,15 @@
 #define S_SS 0  
 
 // Frequency in MHz
-#define FREQ 1
+#define FREQ 1 
+
+// Lengths of data
+#define HALL_LEN 6
+#define COLOR_LEN 10
+#define TEMP_LEN 2
+#define IMU_LEN 12
+#define GPIO_LEN 1
+#define LED_LEN 24
 
 // MagX (high) on byte 14 (119..112)
 // MagX (low) on byte 15 (127..120)
@@ -30,10 +42,16 @@
  */
 uint8_t out_buf[56];
 uint8_t in_buf[56]; 
+
 /**
- * @brief Data buffer for Hall Effect data
- */
-uint8_t data_buf[6]; 
+ * @brief Data buffer for data (MAX SIZE OF 24)
+ */ 
+uint8_t data_buf[24]; 
+
+// Make sure that a change from core 0 doesn't cook us
+volatile uint8_t start = 0;
+volatile uint8_t end = 0;
+volatile uint8_t length = 0;
 
 mutex_t output_mutex; 
 

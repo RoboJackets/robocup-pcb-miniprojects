@@ -15,10 +15,10 @@ enum class SENSORS {
     LED // 5
 };
 
-uint8_t current_sensor = 0;
+volatile uint8_t current_sensor = 0;
 
 SENSORS getSensor(uint8_t num);
 void interrupt_attach(uint gpio, uint32_t events); 
 void set_interrupts();
 void cycleStates(bool forward); 
-
+void init_buttons(); 

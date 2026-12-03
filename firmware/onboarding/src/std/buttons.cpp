@@ -78,8 +78,8 @@ void cycleStates(bool forward) {
 }
 
 void set_interrupts() {
-    gpio_set_irq_enabled_with_callback(BUTTON_1, GPIO_IRQ_EDGE_FALL, true, &interrupt_attach); 
-    gpio_set_irq_enabled_with_callback(BUTTON_2, GPIO_IRQ_EDGE_FALL, true, &interrupt_attach); 
+    gpio_set_irq_enabled_with_callback(BUTTON_1, GPIO_IRQ_EDGE_FALL, true, &interrupt_attach);
+    gpio_set_irq_enabled(BUTTON_2, GPIO_IRQ_EDGE_FALL, true);
 }
 
 void init_buttons() {

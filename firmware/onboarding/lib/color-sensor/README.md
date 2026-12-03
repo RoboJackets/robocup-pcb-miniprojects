@@ -26,4 +26,4 @@ The above is an example of getting all values of the sensor
 All units will be in whatever it gives you. This is meant to be the bare minimum for the miniproject.
 
 ## Errors
-If anything returns false, check the doxygen comments for what tf went wrong 
+If anything returns false, check the doxygen comments for what tf went wrong

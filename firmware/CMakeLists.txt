@@ -40,6 +40,7 @@ add_subdirectory(lib/tca9534)
 add_subdirectory(lib/TempSensor)
 add_subdirectory(lib/hall-effect-sensor)
 add_subdirectory(lib/color-sensor)
+add_subdirectory(lib/DaisyBus)
 
 # Add executable. Default name is the project name, version 0.1
 
@@ -73,6 +74,7 @@ target_link_libraries(firmware
         imu
         tca9534
         TempSensor
+        DaisyBus
         )
 
 pico_add_extra_outputs(firmware)

@@ -10,7 +10,7 @@ SPIError SPIBus::init() {
     spi_set_slave(SPI_SLAVE, true);
     
     spi_set_format(SPI_MASTER, M_BIT, M_CPOL, M_CPHA, SPI_MSB_FIRST);
-    spi_set_format(SPI_SLAVE,  M_BIT, S_CPOL, S_CPHA, SPI_MSB_FIRST);
+    spi_set_format(SPI_SLAVE,  S_BIT, S_CPOL, S_CPHA, SPI_MSB_FIRST);
 
     // sets other pins to SPI
     gpio_set_function(M_PIN_MISO, GPIO_FUNC_SPI);
@@ -18,9 +18,8 @@ SPIError SPIBus::init() {
     gpio_set_function(M_PIN_SCK,  GPIO_FUNC_SPI);
     gpio_set_function(M_PIN_MOSI, GPIO_FUNC_SPI);
 
-    gpio_init(M_PIN_CS);
     gpio_set_dir(M_PIN_CS, GPIO_OUT);
-    gpio_put(M_PIN_CS, M_CPOL); 
+    gpio_put(M_PIN_CS, 1); 
     
     gpio_set_function(S_PIN_MISO, GPIO_FUNC_SPI);
     gpio_set_function(S_PIN_CS,   GPIO_FUNC_SPI);
@@ -108,9 +107,7 @@ SPIError SPIBus::reset_dma_tx(bool init) {
 }
 
 SPIError SPIBus::read_blocking() {
-    printf("ok now lets read\n");
     spi_read_blocking(SPI_SLAVE, 0, buffer_, transfer_length_);
-    printf("and finish reading\n");
     new_data_ = true;
     return SPIError::NO_ERROR;
 }
@@ -138,18 +135,11 @@ SPIError SPIBus::update_packet() {
 }
 
 SPIError SPIBus::write_blocking() {
-    printf("getting ready to write\n");
     mutex_enter_blocking(&p_mutex_);
-    printf("does the mutex part\n");
-    printf("cs pin is currently: %d", gpio_get(M_PIN_CS));
-    gpio_put(M_PIN_CS, false);
-    printf("chip shelect\n");
+    gpio_put(M_PIN_CS, 0);
     spi_write_blocking(SPI_MASTER, packet_, transfer_length_);
-    printf("spi shit\n");
     gpio_put(M_PIN_CS, 1);
-    printf("chip deshelect\n");
     mutex_exit(&p_mutex_);
-    printf("does the mutex part again\n");
 
     return SPIError::NO_ERROR;
 }
@@ -165,7 +155,7 @@ SPIError SPIBus::write_nonblocking() {
     // chip select is put high in handle_alarm() when the SPI transfer completes
     mutex_enter_blocking(&p_mutex_); 
 
-    gpio_put(M_PIN_CS, 1-M_CPOL);
+    gpio_put(M_PIN_CS, 0);
     dma_channel_start(dma_tx_);
     
     return SPIError::NO_ERROR;
@@ -199,7 +189,7 @@ void SPIBus::handle_dma() {
 int64_t SPIBus::handle_alarm(alarm_id_t id, void *user_data) {
     if (spi_is_busy(SPI_MASTER)) return 5;
 
-    gpio_put(M_PIN_CS, M_CPOL);
+    gpio_put(M_PIN_CS, 1);
     
     return 0;
 }

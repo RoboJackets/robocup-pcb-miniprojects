@@ -60,11 +60,11 @@ Hall_Effect::Hall_Effect(uint8_t address, TMAG_TYPE type, uint8_t i2c_number, ui
 
 bool Hall_Effect::init_hall_effect() {
     // Setup I2C
-    i2c_init(i2c, 100 * 1000); 
-    gpio_set_function(i2c_sda, GPIO_FUNC_I2C);
-    gpio_set_function(i2c_scl, GPIO_FUNC_I2C);
-    gpio_pull_up(i2c_sda);
-    gpio_pull_up(i2c_scl);
+    //i2c_init(i2c, 100 * 1000); 
+    //gpio_set_function(i2c_sda, GPIO_FUNC_I2C);
+    //gpio_set_function(i2c_scl, GPIO_FUNC_I2C);
+    //gpio_pull_up(i2c_sda);
+    //gpio_pull_up(i2c_scl);
     
     sleep_us(300); // wait for bootup
 

@@ -3,15 +3,24 @@
 #include "hardware/spi.h"
 #include "hardware/i2c.h"
 #include "pico/multicore.h"
-#include "LEDController.hpp"
-#include "SPIBus.hpp"
 
-#define DEBUG
-#define DEBUG_SPI
-//#define DEBUG_I2C
-//#define DEBUG_LED
-//#define DEBUG_RW
-//#define DEBUG_CORE1
+//I2C Device headers
+#include "LEDController.hpp"
+#include "TempSensor.hpp"
+#include "tca9534.hpp"
+#include "imu.hpp"
+#include "hall_effect.hpp"
+#include "color_sensor.hpp"
+
+//SPI Bus header
+#include "DaisyBus.hpp"
+
+//SPI communication buffer and mutex
+uint8_t buffer[56] = {};
+mutex_t b_mutex;
+semaphore_t packet_recieved;
+semaphore_t packet_sent;
+DaisyBus daisyBus(buffer, 56, b_mutex);
 
 // I2C defines, needs to be in main for all i2c devices to be supported on
 //TODO: need to check ports on RP2040
@@ -19,14 +28,23 @@
 #define I2C_SDA 8
 #define I2C_SCL 9
 
+//I2C Device instantiations
+LEDController led_controller(I2C_PORT, LEDControllerAddress::AD_GND);
+TempSensor temp_sensor(I2C_PORT);
+tca9534::Tca9534 gpio_expander(I2C_PORT);
+//no class for imu
+Hall_Effect hall_effect = Hall_Effect();
+Color_Sensor color_sensor = Color_Sensor();
+
 //Interface defines, buttons and LEDs
 //TODO: check pin numbers
-#define BUTTON_1 10
-#define BUTTON_2 11
-#define LED_1 12
-#define LED_2 13
-#define LED_3 14
+#define BUTTON_1 16
+#define BUTTON_2 17
+#define LED_1 18
+#define LED_2 19
+#define LED_3 20
 
+//Device enumeration for interface
 enum Devices : uint8_t {
     NONE, 
     IMU,
@@ -37,6 +55,7 @@ enum Devices : uint8_t {
     LEDCONTROLLER
 };
 
+//Current device selection, default to NONE
 static Devices curDevice = Devices::NONE;
 
 //device scroll function for interface
@@ -59,22 +78,8 @@ void device_scroll(uint gpio, uint32_t events) {
     }
 }
 
-//TODO: packet and buffer and mutex stuff
-//placeholder buffer for devices
-uint8_t buffer[56] = {};
-
-#if defined(DEBUG_SPI) 
-uint8_t testbuf[4] = {5, 8, 10, 4};
-uint8_t testpack[4] = {1, 3, 2, 4};
-mutex_t testmux;
-SPIBus spibus(testpack, testbuf, 4, testmux);
-bool sent = false;
-#endif
-
 //core 1 stuff, contains i2c and interface functions
 void core1_entry() {
-    #if defined(DEBUG_I2C) | !defined(DEBUG)
-
     // I2C Initialisation. Using it at 1MHz
     i2c_init(I2C_PORT, 1000*1000);
     
@@ -84,16 +89,13 @@ void core1_entry() {
     gpio_pull_up(I2C_SCL);
 
     //Device initalization
-    init_led(I2C_PORT, 0x00);
-    init_imu(I2C_PORT, 0x00);
-    init_color(I2C_PORT, 0x00);
-    init_gpiox(I2C_PORT, 0x00);
-    init_hall(I2C_PORT, 0x00);
-    init_temp(I2C_PORT, 0x00);
+    led_controller.setConfigs(PowerControl(), PhaseDelay(), SpreadSpectrum());
+    imu_init(I2C_PORT, IMU_ADDR_DEFAULT);
+    //temp sensor does not have an init
+    gpio_expander.init();
+    hall_effect.init_hall_effect();
+    color_sensor.init_color_sensor();
 
-    #endif
-
-    #if defined(DEBUG_LED) | !defined(DEBUG)
     //Interface button and LEDs intializations
     gpio_init(LED_1);
     gpio_set_dir(LED_1, GPIO_OUT);
@@ -114,140 +116,70 @@ void core1_entry() {
     gpio_set_irq_enabled_with_callback(BUTTON_1, GPIO_IRQ_EDGE_FALL, true, &device_scroll);
     gpio_set_irq_enabled(BUTTON_2, GPIO_IRQ_EDGE_RISE, true);
 
-    #endif
-
-    #if !defined(DEBUG)
-
-    //Device usage, TODO: see where mutex is needed
+    //Device usage
     while (true) {
+        //wait for packet to be recieved
+        sem_acquire_blocking(&packet_recieved);
+
+        //enter mutex to prevent race conditions with SPI bus
+        mutex_enter_blocking(&b_mutex);
+
+        //read the current device and write to the buffer
         switch (curDevice) {
             case IMU: 
-                read_imu(*reinterpret_cast<uint8_t(*)[12]>(&buffer[0]));
+                imu_read_raw(buffer);
                 break;
             case TEMPERATURE: 
-                read_temp(*reinterpret_cast<uint8_t(*)[2]>(&buffer[12]));
+                temp_sensor.readTemp(&buffer[12]);
                 break; 
             case HALLEFFECT: 
-                read_hall(*reinterpret_cast<uint8_t(*)[6]>(&buffer[14]));
+                hall_effect.read_sensor_stream();
+                memcpy(&buffer[14], &hall_effect.current_results, sizeof(hall_effect.current_results));
                 break; 
             case GPIOEXPANDER: 
-                read_gpiox(*reinterpret_cast<uint8_t(*)[1]>(&buffer[20]));
+                gpio_expander.readInputs(buffer[20]);
                 break; 
             case COLOR: 
-                read_color(*reinterpret_cast<uint8_t(*)[10]>(&buffer[21]));
+                uint16_t color_sensor_result[5] = {};
+                color_sensor.read_all_values(color_sensor_result);
+                memcpy(&buffer[21], color_sensor_result, sizeof(color_sensor_result));
                 break; 
             case LEDCONTROLLER: 
-                write_led(*reinterpret_cast<uint8_t(*)[24]>(&buffer[31]));
+                led_controller.write_led(*reinterpret_cast<uint8_t(*)[24]>(&buffer[31]));
                 break; 
         }
-    }
-    #endif
 
-
-
-    //debug starts here
-    #ifdef DEBUG
-    printf("core1 is active \n");
-
-    //poll interval for debugging
-    const uint64_t POLL_INTERVAL_US = 1000000; // 1000 ms (in microseconds)
-    uint64_t last_poll_time = time_us_64();
-
-    #ifdef DEBUG_SPI    
-    spibus.read_blocking();
-
-    printf("buffer: ");
-    for (uint8_t i : testbuf) {
-        printf(" %d", i);
-    }
-    printf("\n");
-
-    printf("packet: ");
-    for (uint8_t i : testpack) {
-        printf(" %d", i);
-    }
-    printf("\n");
-    #endif
-
-    //initial code
-    while (true) {
-        uint64_t now = time_us_64();
-
-        if (now - last_poll_time >= POLL_INTERVAL_US) {
-            last_poll_time = now;
-
-            //interval code
-            printf("%llu ms: core1 is still active\n", now / 1000);
-
-        }
-
-        //non interval code
-    }
-    #endif
+        //exit mutex and release the packet sent semaphore
+        mutex_exit(&b_mutex);
+        sem_release(&packet_sent);
+    }    
 }
 
-//TODO: Run SPI on core 0
 int main()
 {
+    // Initialize chosen serial port
     stdio_init_all();
 
-    #ifdef DEBUG_SPI
-    spibus.init();
-    #endif
+    // Initialize mutex and semaphores
+    mutex_init(&b_mutex);
+    sem_init(&packet_recieved, 0, 1);
+    sem_init(&packet_sent, 0, 1);
+    daisyBus.initializeSPI();
 
-    #if defined(DEBUG_CORE1) | !defined(DEBUG)
-    // Launch Core 1
+    // Launch Core 1, contains i2c and interface functions, to handle device communication
     multicore_launch_core1(core1_entry);
-    #endif
 
-    //TODO: main code, possible while loop (polling)
+    while (true) {
+        //recieve packet (blocking)
+        daisyBus.recieve_packet();
 
-    //SPI needs to recieve packet from previous board
-    //Based on I2C device selected, needs to do operations to or from the packet
-    //SPI needs to send packet to next board
+        //tell core1 that a packet has been recieved and it can process it
+        sem_release(&packet_recieved);
 
-    //debug starts here
-    #ifdef DEBUG
+        //wait for core1 to finish processing the packet
+        sem_acquire_blocking(&packet_sent);
 
-    printf("core0 is active \n");
-
-    //poll interval for debugging
-    const uint64_t POLL_INTERVAL_US = 1000000; // 1000 ms (in microseconds)
-    uint64_t last_poll_time = time_us_64();
-
-    //initial code
-
-    while (true) {        
-        uint64_t now = time_us_64();
-
-        #ifdef DEBUG_SPI
-        if (now >= 20000000 && !sent) {
-            printf("buffer: ");
-            for (uint8_t i : testbuf) {
-                printf(" %d", i);
-            }
-            printf("\n");
-
-            printf("packet: ");
-            for (uint8_t i : testpack) {
-                printf(" %d", i);
-            }
-            printf("\n");
-
-            spibus.write_blocking();
-            sent = true;
-
-        }
-        #endif
-
-        if (now - last_poll_time >= POLL_INTERVAL_US) {
-            last_poll_time = now;
-
-            //interval code
-            printf("%llu ms: core0 is still active\n", now / 1000);
-        }
-
-        //non interval code
+        //send the processed packet to the next device (blocking)
+        daisyBus.trasmit_packet();        
     }
-    #endif
 }

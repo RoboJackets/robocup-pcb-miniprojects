@@ -10,7 +10,7 @@
 #define TEMP_DATA_LEN 2   // Temp (int16, high byte first)
 #define HALL_DATA_LEN 6   // HallX, HallY, HallZ (int16, high byte first)
 #define GPIO_DATA_LEN 1   // DIP switch (8 bits)
-#define COLOR_DATA_LEN 10 // ColorR, ColorG, ColorB, ColorC (uint16, high byte first)
+#define COLOR_DATA_LEN 10 // ColorR, ColorG, ColorB, ColorC, ColorIR (uint16, high byte first)
 #define LED_DATA_LEN 24  // 24 bytes of LED driver data
 
 // Call once in main(), BEFORE multicore_launch_core1().

@@ -43,7 +43,13 @@ add_executable(gleba
       src/core1.cpp
       src/ui.cpp
 )
-add_subdirectory(lib/driver)
+add_subdirectory(lib/IMU)
+add_subdirectory(lib/color-sensor)
+add_subdirectory(lib/hall-effect-sensor)
+add_subdirectory(lib/LEDController)
+add_subdirectory(lib/tca9534)
+add_subdirectory(lib/TempSensor)
+
 
 pico_set_program_name(gleba "gleba")
 pico_set_program_version(gleba "0.1")
@@ -57,7 +63,12 @@ target_link_libraries(gleba
         pico_stdlib
         pico_multicore
         pico_sync
-        driver)
+        IMU                     # lib/IMU
+        TempSensor              # lib/TempSensor
+        hall_effect_driver      # lib/hall-effect-sensor
+        tca9534                 # lib/tca9534
+        color_sensor_driver     # lib/color-sensor
+        LEDController)          # lib/LEDController
 
 # Add the standard include files to the build
 target_include_directories(gleba PRIVATE

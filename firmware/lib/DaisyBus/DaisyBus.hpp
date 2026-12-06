@@ -40,7 +40,7 @@ class DaisyBus {
 
     int8_t initializeSPI();
     int8_t recieve_packet();
-    int8_t trasmit_packet();
+    int8_t transmit_packet();
 
     private:
     mutex_t &b_mutex_;

@@ -8,6 +8,11 @@ int8_t DaisyBus::initializeSPI()
 {
     spi_init(SPI_MASTER, SPI_BAUDRATE);
 
+    gpio_set_function(SPI0_SCK, GPIO_FUNC_SPI);
+    gpio_set_function(SPI0_TX, GPIO_FUNC_SPI);
+    gpio_set_function(SPI0_RX, GPIO_FUNC_SPI);
+    gpio_set_function(SPI0_CS, GPIO_FUNC_SPI);
+
     spi_set_format(
         SPI_MASTER,
         M_BIT_TRANSFER,
@@ -16,20 +21,7 @@ int8_t DaisyBus::initializeSPI()
         SPI_MSB_FIRST
     );
 
-    gpio_set_function(SPI0_SCK, GPIO_FUNC_SPI);
-    gpio_set_function(SPI0_TX, GPIO_FUNC_SPI);
-    gpio_set_function(SPI0_RX, GPIO_FUNC_SPI);
-    gpio_set_function(SPI0_CS, GPIO_FUNC_SPI);
-
     spi_init(SPI_SLAVE, SPI_BAUDRATE);
-
-    spi_set_format(
-        SPI_SLAVE,
-        S_BIT_TRANSFER,
-        S_CPOL,
-        S_CPHA,
-        SPI_MSB_FIRST
-    );
 
     spi_set_slave(spi1, true);
 
@@ -38,6 +30,13 @@ int8_t DaisyBus::initializeSPI()
     gpio_set_function(SPI1_RX, GPIO_FUNC_SPI);
     gpio_set_function(SPI1_CS, GPIO_FUNC_SPI);
 
+    spi_set_format(
+        SPI_SLAVE,
+        S_BIT_TRANSFER,
+        S_CPOL,
+        S_CPHA,
+        SPI_MSB_FIRST
+    );
     return 0;
 }
 
@@ -49,7 +48,7 @@ int8_t DaisyBus::recieve_packet()
     return 0;
 }
 
-int8_t DaisyBus::trasmit_packet()
+int8_t DaisyBus::transmit_packet()
 {
     mutex_enter_blocking(&b_mutex_);
     spi_write_blocking(SPI_MASTER, shared_buffer, t_length);

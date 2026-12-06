@@ -139,14 +139,19 @@ void core1_entry() {
             case GPIOEXPANDER: 
                 gpio_expander.readInputs(buffer[20]);
                 break; 
-            case COLOR: 
+            case COLOR: {
                 uint16_t color_sensor_result[5] = {};
                 color_sensor.read_all_values(color_sensor_result);
                 memcpy(&buffer[21], color_sensor_result, sizeof(color_sensor_result));
                 break; 
+            }
             case LEDCONTROLLER: 
                 led_controller.write_led(*reinterpret_cast<uint8_t(*)[24]>(&buffer[31]));
-                break; 
+                break;
+            case NONE:
+            default: 
+                //do nothing
+                break;
         }
 
         //exit mutex and release the packet sent semaphore
@@ -161,10 +166,10 @@ int main()
     stdio_init_all();
 
     // Initialize mutex and semaphores
+    daisyBus.initializeSPI();
     mutex_init(&b_mutex);
     sem_init(&packet_recieved, 0, 1);
     sem_init(&packet_sent, 0, 1);
-    daisyBus.initializeSPI();
 
     // Launch Core 1, contains i2c and interface functions, to handle device communication
     multicore_launch_core1(core1_entry);
@@ -180,6 +185,6 @@ int main()
         sem_acquire_blocking(&packet_sent);
 
         //send the processed packet to the next device (blocking)
-        daisyBus.trasmit_packet();        
+        daisyBus.transmit_packet();        
     }
 }

@@ -75,7 +75,14 @@ void core0_main(void) {
         if (!spi_in_receive(packet)) {
             continue;
         }
-        packet_fill(packet, shared_get_selected());
+        Device dev = shared_get_selected();
+        if (dev == DEV_LED) {
+            // LED board: the LED bytes are commands for us, not sensor data.
+            // Hand them to core 1, which writes them to the LED driver.
+            // packet_fill() then copies the same bytes back (pass-through).
+            shared_publish(DEV_LED, packet + device_info(DEV_LED)->pkt_offset);
+        }
+        packet_fill(packet, dev);
         spi_out_send(packet);
     }
 }

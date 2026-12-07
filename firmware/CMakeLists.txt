@@ -19,11 +19,21 @@ set(CMAKE_CXX_STANDARD 17)
 pico_sdk_init()
 
 add_subdirectory(lib/tca9534)
+# other teams' drivers (combined driver release, Dec 2026)
+add_subdirectory(lib/IMU)
+add_subdirectory(lib/TempSensor)
+add_subdirectory(lib/hall-effect-sensor)
+add_subdirectory(lib/color-sensor)
+add_subdirectory(lib/LEDController)
 
 add_executable(fulgora
     src/main.cpp
     src/i2c_bus.cpp
     src/daisy_chain.cpp
+    src/sensors.cpp
+    src/shared_state.cpp
+    src/ui.cpp
+    src/core1.cpp
 )
 
 target_compile_options(fulgora PRIVATE -Wall -Wextra)
@@ -42,7 +52,13 @@ target_link_libraries(fulgora
     hardware_i2c
     hardware_dma
     pico_sync
+    pico_multicore
     tca9534
+    IMU
+    TempSensor
+    hall_effect_driver
+    color_sensor_driver
+    LEDController
 )
 
 # printf over USB only, the default UART pins (GPIO0/1) are SPI0 on our board

@@ -1,32 +1,33 @@
 /**
  * @file main.cpp
- * @brief Fulgora sensor-suite firmware entry point.
+ * @brief Fulgora sensor-suite firmware entry point (core 0).
  *
- * Normal mode:
- *   Packet from the previous board -> insert the DIP switch value, set Board ID bit 4 -> forward.
- *   Follows the README rule: only write after an input trigger, but always output the most recent data.
+ * Core 0: SPI daisy chain. Waits for a packet from the previous board, adds the
+ *         latest data from whichever device the board is acting as, sets that
+ *         device's Board ID bit, and forwards the packet to the next board.
+ *         Only writes after an input packet, but always uses the most recent data.
+ * Core 1: reads the selected device and runs the button/LED UI (see core1.cpp).
  *
  * Test-source mode (CMake option FULGORA_SPI_TEST_SOURCE=ON):
  *   Sends a generated test packet out of SPI1 every 200 ms and prints packets received on SPI0.
  *   Used for testing without the PCB: one Pico in loopback, or two Picos in a ring.
- *
- * TODO: move sensor reading to core 1.
  */
 #include <cstdio>
 
 #include "board_config.hpp"
+#include "core1.hpp"
 #include "daisy_chain.hpp"
 #include "hardware/gpio.h"
+#include "hardware/sync.h"
 #include "i2c_bus.hpp"
 #include "packet.hpp"
+#include "pico/multicore.h"
 #include "pico/stdlib.h"
-#include "tca9534.hpp"
+#include "sensors.hpp"
+#include "shared_state.hpp"
 
 namespace {
 
-constexpr uint kStatusLedPin = PICO_DEFAULT_LED_PIN;  // GPIO25 on Pico, GPIO8 on our board
-
-constexpr uint32_t kDipReadPeriodMs = 50;
 constexpr uint32_t kStatusPeriodMs = 1000;
 constexpr uint32_t kConfigPeriodMs = 10000;
 #ifdef FULGORA_SPI_TEST_SOURCE
@@ -37,13 +38,9 @@ constexpr uint32_t kTestSendPeriodMs = 200;
 constexpr const char *kTarget = "Fulgora PCB";
 #else
 constexpr const char *kTarget = "Raspberry Pi Pico (dev)";
+// on the PCB the LEDs belong to the UI, so the heartbeat is Pico-only (GPIO25)
+constexpr uint kHeartbeatPin = PICO_DEFAULT_LED_PIN;
 #endif
-
-constexpr board::Device kExpander = board::Device::GpioExpander;
-
-// latest DIP reading, gets copied into every packet we forward
-uint8_t g_dip = 0;
-bool g_dip_valid = false;
 
 void printConfig() {
     printf("\n=== %s%s ===\n", kTarget,
@@ -57,47 +54,19 @@ void printConfig() {
            board::kSpiIn.csn, board::kSpiIn.sck, board::kSpiIn.tx);
     printf("SPI OUT: spi%u  RX=%u CSn=%u SCK=%u TX=%u (master)\n", board::kSpiOut.instance, board::kSpiOut.rx,
            board::kSpiOut.csn, board::kSpiOut.sck, board::kSpiOut.tx);
-    printf("SPI    : %lu Hz, mode 3, %u-byte packets, our Board ID bit = %u\n",
-           static_cast<unsigned long>(board::kSpiBaudHz), static_cast<unsigned>(packet::kSize),
-           static_cast<unsigned>(packet::BoardId::GpioExpander));
+    printf("SPI    : %lu Hz, mode 3, %u-byte packets\n", static_cast<unsigned long>(board::kSpiBaudHz),
+           static_cast<unsigned>(packet::kSize));
+    printf("UI     : BTN1 = next device, BTN2 = previous, LEDs = device number in binary\n");
 }
 
-// prints OK/-- for each I2C device, handy for checking wiring
+// once at boot, before core 1 starts using the bus
 void scanDevices() {
     printf("I2C scan:\n");
     for (uint8_t i = 0; i < board::kDeviceCount; ++i) {
         const auto device = static_cast<board::Device>(i);
         const auto &d = board::device(device);
-        printf("  I2C%u SDA=%2u SCL=%2u 0x%02X %-18s %s\n", d.instance, d.sda, d.scl, d.address, d.name,
-               i2c_bus::probe(device) ? "OK" : "--");
-    }
-}
-
-// keeps retrying init() until the chip shows up, so late wiring / hot-plug works
-void readDip(tca9534::Tca9534 &expander) {
-    static bool ready = false;
-
-    i2c_bus::BusLock lock(kExpander);
-
-    if (!ready) {
-        const tca9534::Status s = expander.init();
-        ready = (s == tca9534::Status::Ok);
-        if (!ready) {
-            g_dip_valid = false;
-            if (s == tca9534::Status::Timeout) i2c_bus::recover(kExpander);  // bus is probably stuck
-            return;
-        }
-    }
-
-    uint8_t raw = 0;
-    uint8_t changed = 0;
-    if (expander.readChanges(raw, changed) == tca9534::Status::Ok) {
-        g_dip = raw;
-        g_dip_valid = true;
-        if (changed) printf("DIP changed: raw=0x%02X (mask 0x%02X)\n", raw, changed);
-    } else {
-        ready = false;
-        g_dip_valid = false;
+        printf("  %u. I2C%u SDA=%2u SCL=%2u 0x%02X %-18s %s\n", i + 1, d.instance, d.sda, d.scl, d.address,
+               d.name, i2c_bus::probe(device) ? "OK" : "--");
     }
 }
 
@@ -106,15 +75,19 @@ void printPacket(const char *label, const packet::Packet &p) {
     printf("%s ids=0x%02X gpio=0x%02X temp=%d\n", label, p.boardIds(), p.gpioInputs(), p.temperature());
 }
 #else
-
-// normal mode: add our data to the incoming packet and pass it on
+// add our data to the incoming packet and pass it on
 void handleIncoming(packet::Packet &pkt) {
-    if (g_dip_valid) {
-        // TODO: ask mentor if this should be raw (ON = 0) or inverted
-        pkt.setGpioInputs(g_dip);
-        pkt.setBoardId(packet::BoardId::GpioExpander);
+    if (shared::role() == board::Device::LedController) {
+        // TODO: confirm with mentor what the LED role should do. For now it shows the
+        // colors from the incoming packet and reports back what it's actually showing.
+        packet::Rgb colors[packet::kLedCount];
+        for (uint8_t i = 0; i < packet::kLedCount; ++i) colors[i] = pkt.led(i);
+        shared::requestLeds(colors);
+        __sev();  // wake core 1 to apply them
     }
-    // still forward even if the DIP read failed (just without our bit) so the chain keeps working
+
+    // no valid reading yet -> forward unchanged (without our bit) so the chain keeps working
+    shared::fillPacket(pkt);
     daisy_chain::send(pkt);
 }
 #endif
@@ -134,33 +107,33 @@ absolute_time_t earliest(absolute_time_t a, absolute_time_t b) {
 int main() {
     stdio_init_all();
 
-    gpio_init(kStatusLedPin);
-    gpio_set_dir(kStatusLedPin, GPIO_OUT);
+#ifndef FULGORA_BOARD
+    gpio_init(kHeartbeatPin);
+    gpio_set_dir(kHeartbeatPin, GPIO_OUT);
+    bool heartbeat = false;
+#endif
 
     i2c_bus::init();
+    shared::init();
+    sensors::init();
+
+    printConfig();
+    scanDevices();
+
     daisy_chain::init();
+    multicore_launch_core1(core1::main);
 
-    const auto &dev = board::device(kExpander);
-    tca9534::Tca9534 expander(board::i2cInstance(dev), dev.address);
-
-    absolute_time_t next_dip = get_absolute_time();
     absolute_time_t next_status = get_absolute_time();
-    absolute_time_t next_config = get_absolute_time();
+    absolute_time_t next_config = make_timeout_time_ms(kConfigPeriodMs);
 #ifdef FULGORA_SPI_TEST_SOURCE
     absolute_time_t next_test = get_absolute_time();
     uint16_t test_counter = 0;
 #endif
 
-    bool led_on = false;
     packet::Packet pkt;
 
     while (true) {
-        if (due(next_config, kConfigPeriodMs)) {
-            printConfig();
-            scanDevices();
-        }
-
-        if (due(next_dip, kDipReadPeriodMs)) readDip(expander);
+        if (due(next_config, kConfigPeriodMs)) printConfig();
 
 #ifdef FULGORA_SPI_TEST_SOURCE
         // pretend to be the debug input board. counter goes in the temp field so packets are easy to tell apart
@@ -177,19 +150,24 @@ int main() {
 
         if (due(next_status, kStatusPeriodMs)) {
             const daisy_chain::Stats s = daisy_chain::stats();
-            printf("SPI rx=%lu bad=%lu overwritten=%lu tx=%lu | DIP %s0x%02X\n",
+            board::Device role;
+            sensors::Sample sample;
+            const bool valid = shared::snapshot(role, sample);
+            printf("SPI rx=%lu bad=%lu overwritten=%lu tx=%lu | role %u %s %s\n",
                    static_cast<unsigned long>(s.received), static_cast<unsigned long>(s.bad_frames),
                    static_cast<unsigned long>(s.overwritten), static_cast<unsigned long>(s.sent),
-                   g_dip_valid ? "" : "(no chip) ", g_dip);
-            led_on = !led_on;
-            gpio_put(kStatusLedPin, led_on);
+                   static_cast<unsigned>(role) + 1, board::device(role).name, valid ? "" : "(no data)");
+#ifndef FULGORA_BOARD
+            heartbeat = !heartbeat;
+            gpio_put(kHeartbeatPin, heartbeat);
+#endif
         }
 
-        // sleep until the next timer is due, the CS interrupt wakes us early if a packet comes in
-        absolute_time_t wake = earliest(next_dip, earliest(next_status, next_config));
+        // sleep until the next timer, the CS interrupt wakes us early when a packet comes in
+        absolute_time_t wake_at = earliest(next_status, next_config);
 #ifdef FULGORA_SPI_TEST_SOURCE
-        wake = earliest(wake, next_test);
+        wake_at = earliest(wake_at, next_test);
 #endif
-        best_effort_wfe_or_timeout(wake);
+        best_effort_wfe_or_timeout(wake_at);
     }
 }

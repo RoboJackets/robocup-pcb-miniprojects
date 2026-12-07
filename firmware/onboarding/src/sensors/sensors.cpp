@@ -18,7 +18,7 @@ bool initSensors() {
     if (!hallSensor.init_hall_effect()) {
         return false;
     }
-    if (!(bool)ledController.setConfigs(PowerControl(), PhaseDelay(), SpreadSpectrum())) {
+    if (ledController.setConfigs(PowerControl(), PhaseDelay(), SpreadSpectrum()) == -1) {
         return false;
     }
     if (gpioExpander.init() != tca9534::Status::Ok) {
@@ -47,6 +47,15 @@ bool readColorSensor() {
     return true;
 }
 
+bool readGPIO() {
+    uint8_t gpio;
+    if (gpioExpander.readInputs(gpio) != tca9534::Status::Ok) {
+        return false;
+    }
+    gpioExpanderValue[0] = gpio;
+    return true;
+}
+
 bool readHallSensor() {
     if (!hallSensor.read_sensor_stream()) {
         return false;
@@ -68,6 +77,15 @@ bool readHallSensor() {
 
 bool readIMU() {
     return imu_read_raw(imuSensorValues);
+}
+bool readLED() {
+    if(!hasWrittenLEDs) {
+        if (ledController.write_led(leds) == -1) {
+            return false;
+        }
+        hasWrittenLEDs = true;
+    }
+    return true;
 }
 uint8_t* splitSB(uint16_t value) {
     static uint8_t bytes[2];

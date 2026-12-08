@@ -117,7 +117,7 @@ void use_as_start_loop() {
 
     while(true) {
         sleep_until(time);
-        time = delayed_by_ms(time, SEND_FREQ);
+        time = delayed_by_ms(time, 1/SEND_FREQ);
 
         copy_over(); 
         transmit(); 

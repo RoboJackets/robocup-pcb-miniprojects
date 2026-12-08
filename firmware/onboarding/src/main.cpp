@@ -10,7 +10,7 @@ uint8_t output[CLUB_BUF_LEN];
 
 // SPI Core
 void core_1_setup() {
-  spi_init(); 
+    initalize_spi(); 
 }
 
 // Sensor Core
@@ -39,7 +39,6 @@ void core_1_main() {
 void core_0_main() {
   // Read sensor values
   while (1) {
-
     mutex_enter_blocking(&output_mutex);
     switch(getSensor(current_sensor)) {
       case SENSORS::HALL: {

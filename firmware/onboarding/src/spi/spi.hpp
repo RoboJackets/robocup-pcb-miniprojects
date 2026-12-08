@@ -76,3 +76,8 @@ mutex_t output_mutex;
  * @brief Initalize the SPI protocol
  * */
 void initalize_spi();
+
+void use_as_end_init();
+void use_as_start_init();
+void use_as_start_loop();
+void use_as_end_loop();

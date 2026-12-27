@@ -3357,6 +3357,132 @@
 		)
 		(uuid "fd84d818-98ad-470e-aa11-d78b9a5a4c85")
 	)
+	(table
+		(column_count 3)
+		(border
+			(external yes)
+			(header yes)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+		)
+		(separators
+			(rows yes)
+			(cols yes)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+		)
+		(column_widths 21.59 21.59 21.59)
+		(row_heights 3.81 6.35)
+		(uuid "156ae68b-21f7-4921-86a6-a01544ade074")
+		(cells
+			(table_cell "Part"
+				(exclude_from_sim no)
+				(at 91.44 156.21 0)
+				(size 21.59 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "5c1db884-3bbc-4e4e-aa56-eaf60e7cd313")
+			)
+			(table_cell "Address setting "
+				(exclude_from_sim no)
+				(at 113.03 156.21 0)
+				(size 21.59 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "a97cc99e-957f-408e-a1c6-d45b67633ca2")
+			)
+			(table_cell "7-bit address"
+				(exclude_from_sim no)
+				(at 134.62 156.21 0)
+				(size 21.59 3.81)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "bd0011f2-c6c5-4bac-9083-2e144fd54a3a")
+			)
+			(table_cell "LED Driver (IS31FL3254)"
+				(exclude_from_sim no)
+				(at 91.44 160.02 0)
+				(size 21.59 6.35)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "cd1c3247-0f66-472e-88bd-5973a49df644")
+			)
+			(table_cell "AD to GND"
+				(exclude_from_sim no)
+				(at 113.03 160.02 0)
+				(size 21.59 6.35)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "e1c1cad2-81e8-4569-a218-0b901b0698d8")
+			)
+			(table_cell "0x30"
+				(exclude_from_sim no)
+				(at 134.62 160.02 0)
+				(size 21.59 6.35)
+				(margins 0.9525 0.9525 0.9525 0.9525)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left top)
+				)
+				(uuid "7a1c5f58-cd25-4e23-bf28-e6eb879048f8")
+			)
+		)
+	)
 	(label "OUT1_R1"
 		(at 185.42 35.56 180)
 		(effects
@@ -3867,7 +3993,7 @@
 		)
 		(uuid "ffbc2e17-bb16-423f-a903-d999ef2c79be")
 	)
-	(hierarchical_label "I2C4{SDA,SCL,SDB}"
+	(hierarchical_label "I2C4{SCL,SDA,SDB}"
 		(shape input)
 		(at 38.1 97.79 180)
 		(effects

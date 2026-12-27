@@ -4630,12 +4630,6 @@
 		(uuid "24802aac-0483-48e4-a646-ee783e13a257")
 	)
 	(junction
-		(at 76.2 113.03)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "51fbc8ea-2155-42b3-b220-7094645567b9")
-	)
-	(junction
 		(at 102.87 35.56)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -5045,7 +5039,7 @@
 	)
 	(wire
 		(pts
-			(xy 66.04 113.03) (xy 76.2 113.03)
+			(xy 66.04 113.03) (xy 100.33 113.03)
 		)
 		(stroke
 			(width 0)
@@ -5092,16 +5086,6 @@
 			(type default)
 		)
 		(uuid "4dd6204a-0d1d-45be-bac5-9307535af6cc")
-	)
-	(wire
-		(pts
-			(xy 76.2 113.03) (xy 100.33 113.03)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "50a61d05-48c6-475a-af81-9d29b77d4e4b")
 	)
 	(wire
 		(pts
@@ -9475,7 +9459,7 @@
 				)
 			)
 		)
-		(property "Value" "+5V_OUT"
+		(property "Value" "+5V_MUX"
 			(at 65.786 103.886 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10088,84 +10072,6 @@
 			(project "sensorsuite"
 				(path "/140be8a2-6ae2-411e-bd43-1d899b8ddd87/418e3efe-090a-409a-b9d2-b74e6fce45e5"
 					(reference "MicroUSB1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:PWR_FLAG")
-		(at 76.2 113.03 180)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "ae606a06-9573-4ff7-8c82-ae8118e017d8")
-		(property "Reference" "#FLG03"
-			(at 76.2 114.935 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "PWR_FLAG"
-			(at 76.2 118.11 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 76.2 113.03 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 76.2 113.03 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Special symbol for telling ERC where power comes from"
-			(at 76.2 113.03 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "70eac8f0-7e78-4714-b3f1-bacb9a182861")
-		)
-		(instances
-			(project "sensorsuite"
-				(path "/140be8a2-6ae2-411e-bd43-1d899b8ddd87/418e3efe-090a-409a-b9d2-b74e6fce45e5"
-					(reference "#FLG03")
 					(unit 1)
 				)
 			)

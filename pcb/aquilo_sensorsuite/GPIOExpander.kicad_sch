@@ -3379,13 +3379,14 @@
 		)
 		(uuid "4307ac59-57e3-4fcf-973f-07f12444e09a")
 	)
-	(text "A0 to A2 are configuration registers.\nThe datasheet said to connect to VCC\nor ground. Idk I just connected to \nground.\n"
+	(text "Note 2:\nA0 to A2 are configuration registers.\nThe datasheet said to connect to VCC\nor ground. Idk I just connected to \nground.\n"
 		(exclude_from_sim no)
-		(at 68.58 143.51 0)
+		(at 46.99 46.482 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
+			(justify left)
 		)
 		(uuid "5f661d3f-2016-479d-b90c-1f9977072b12")
 	)
@@ -3398,6 +3399,19 @@
 			)
 		)
 		(uuid "723a36b5-d754-4d8d-8654-0a068d861371")
+	)
+	(text "Note 1:\nAddress setting: A2-A0 to GND\n7-bit address: 0x20"
+		(exclude_from_sim no)
+		(at 46.736 37.592 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.254)
+				(bold yes)
+			)
+			(justify left)
+		)
+		(uuid "985108ab-7fd8-4fda-a75e-d7434cb65ad8")
 	)
 	(junction
 		(at 245.11 101.6)
